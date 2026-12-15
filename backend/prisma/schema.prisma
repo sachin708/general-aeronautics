@@ -1,0 +1,99 @@
+// Database schema for the Inventory & Order Management system.
+// Run `npm run db:migrate` to apply it to PostgreSQL.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  EMPLOYEE
+}
+
+enum OrderStatus {
+  PENDING   // stock reserved, waiting to be fulfilled
+  COMPLETED // fulfilled
+  CANCELLED // stock restored
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role     @default(EMPLOYEE)
+  createdAt    DateTime @default(now())
+
+  orders Order[]
+}
+
+model Product {
+  id                Int      @id @default(autoincrement())
+  sku               String   @unique
+  name              String
+  description       String?
+  category          String
+  price             Decimal  @db.Decimal(10, 2)
+  quantity          Int      @default(0)
+  lowStockThreshold Int      @default(10)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  orderItems    OrderItem[]
+  notifications Notification[]
+
+  @@index([category])
+  @@index([name])
+}
+
+model Order {
+  id            Int         @id @default(autoincrement())
+  orderNumber   String      @unique
+  customerName  String
+  customerEmail String?
+  status        OrderStatus @default(PENDING)
+  totalAmount   Decimal     @db.Decimal(12, 2)
+  createdById   Int
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  createdBy User        @relation(fields: [createdById], references: [id])
+  items     OrderItem[]
+
+  @@index([status])
+  @@index([createdAt])
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int
+  productId Int
+  quantity  Int
+  unitPrice Decimal @db.Decimal(10, 2) // price at the time of purchase
+  lineTotal Decimal @db.Decimal(12, 2)
+
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+
+  @@index([orderId])
+  @@index([productId])
+}
+
+// Created whenever a product's stock drops to (or below) its threshold.
+model Notification {
+  id        Int      @id @default(autoincrement())
+  productId Int
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([isRead])
+}
