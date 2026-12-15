@@ -82,6 +82,8 @@ Import `backend/docs/postman_collection.json` into Postman. Run the two login re
 | PATCH | `/orders/:id/complete`, `/orders/:id/cancel` | owner or admin |
 | GET | `/dashboard/summary` | any user |
 | GET / PATCH | `/notifications`, `/notifications/:id/read`, `/notifications/read-all` | any user |
+| GET | `/users` | admin |
+| PATCH | `/users/:id/role` | admin (cannot change own role) |
 
 Errors always look like `{ "success": false, "message": "...", "errors": [{ "field", "message" }] }`.
 

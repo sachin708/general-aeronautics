@@ -33,3 +33,22 @@ export async function markAsRead(id) {
 export function markAllAsRead() {
   return prisma.notification.updateMany({ where: { isRead: false }, data: { isRead: true } });
 }
+
+// Creates an alert for every product that is already low on stock but has no unread alert.
+// Used by the seed, so products that start out low still show up in the bell.
+export async function syncLowStockNotifications() {
+  const lowProducts = await prisma.$queryRaw`
+    SELECT "id", "sku", "name", "quantity" FROM "Product" WHERE "quantity" < "lowStockThreshold"`;
+
+  let created = 0;
+  for (const product of lowProducts) {
+    const alreadyAlerted = await prisma.notification.count({
+      where: { productId: product.id, isRead: false },
+    });
+    if (alreadyAlerted === 0) {
+      await createLowStockNotification(prisma, product);
+      created++;
+    }
+  }
+  return created;
+}

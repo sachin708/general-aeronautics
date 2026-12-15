@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Icon from "@/components/ui/Icon";
 import { formatDate } from "@/lib/format";
 import { notificationService } from "@/services";
@@ -9,6 +9,7 @@ import { notificationService } from "@/services";
 export default function NotificationBell() {
   const [notifications, setNotifications] = useState([]);
   const [open, setOpen] = useState(false);
+  const wrapperRef = useRef(null);
   const unread = notifications.filter((n) => !n.isRead);
 
   useEffect(() => {
@@ -25,13 +26,32 @@ export default function NotificationBell() {
     return () => clearInterval(timer);
   }, []);
 
+  // Close the popup when the user clicks anywhere outside it, or presses Escape.
+  useEffect(() => {
+    if (!open) return;
+
+    const closeOnOutsideClick = (event) => {
+      if (wrapperRef.current && !wrapperRef.current.contains(event.target)) setOpen(false);
+    };
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    document.addEventListener("mousedown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("mousedown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
   async function markAllRead() {
     await notificationService.markAllRead();
     setNotifications((current) => current.map((n) => ({ ...n, isRead: true })));
   }
 
   return (
-    <div className="relative">
+    <div className="relative" ref={wrapperRef}>
       <button
         onClick={() => setOpen(!open)}
         className="relative rounded-full p-2.5 text-slate-500 hover:bg-slate-100"

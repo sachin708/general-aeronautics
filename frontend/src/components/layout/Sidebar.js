@@ -3,12 +3,14 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Icon from "@/components/ui/Icon";
+import { useAuth } from "@/context/AuthContext";
 
 const links = [
   { href: "/dashboard", label: "Dashboard", icon: "dashboard" },
   { href: "/products", label: "Products", icon: "box" },
   { href: "/orders/new", label: "Create Order", icon: "cart" },
   { href: "/orders", label: "Orders", icon: "list", exact: true },
+  { href: "/users", label: "Users", icon: "users", adminOnly: true },
 ];
 
 export function Logo() {
@@ -27,6 +29,7 @@ export function Logo() {
 
 export default function Sidebar({ open, onNavigate }) {
   const pathname = usePathname();
+  const { isAdmin } = useAuth();
 
   const isActive = (link) => (link.exact ? pathname === link.href : pathname.startsWith(link.href));
 
@@ -37,7 +40,7 @@ export default function Sidebar({ open, onNavigate }) {
     >
       <Logo />
       <nav className="mt-10 flex flex-col gap-1">
-        {links.map((link) => (
+        {links.filter((link) => !link.adminOnly || isAdmin).map((link) => (
           <Link
             key={link.href}
             href={link.href}

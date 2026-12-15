@@ -31,3 +31,8 @@ export const notificationService = {
   markRead: (id) => api.patch(`/notifications/${id}/read`),
   markAllRead: () => api.patch("/notifications/read-all"),
 };
+
+export const userService = {
+  list: () => api.get("/users"),
+  changeRole: (id, role) => api.patch(`/users/${id}/role`, { role }),
+};

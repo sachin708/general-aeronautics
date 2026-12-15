@@ -2,6 +2,7 @@
 // Run with: npm run db:seed
 import bcrypt from "bcryptjs";
 import { prisma } from "../src/config/db.js";
+import { syncLowStockNotifications } from "../src/modules/notifications/notification.service.js";
 import { completeOrder, createOrder } from "../src/modules/orders/order.service.js";
 
 const users = [
@@ -64,6 +65,9 @@ if ((await prisma.order.count()) === 0) {
   );
   await completeOrder(completed.id, employee);
 }
+
+const alerts = await syncLowStockNotifications();
+console.log(`Low-stock alerts created: ${alerts}`);
 
 console.log("Seed complete.");
 console.log("  Admin:    admin@example.com / Admin@123");

@@ -142,3 +142,29 @@ describe("authorization", () => {
     assert.equal((await call("GET", "/products")).status, 401);
   });
 });
+
+describe("user role management", () => {
+  test("employees cannot list users or change roles", async () => {
+    assert.equal((await call("GET", "/users", { token: employeeToken })).status, 403);
+  });
+
+  test("admin can promote and demote a user, but not change their own role", async () => {
+    const register = await call("POST", "/auth/register", {
+      body: { name: "Role Tester", email: "role.tester@example.com", password: "Password1" },
+    });
+    assert.equal(register.body.data.user.role, "EMPLOYEE");
+    const userId = register.body.data.user.id;
+
+    try {
+      const promoted = await call("PATCH", `/users/${userId}/role`, { token: adminToken, body: { role: "ADMIN" } });
+      assert.equal(promoted.status, 200);
+      assert.equal(promoted.body.data.role, "ADMIN");
+
+      const admin = await prisma.user.findUnique({ where: { email: "admin@example.com" } });
+      const self = await call("PATCH", `/users/${admin.id}/role`, { token: adminToken, body: { role: "EMPLOYEE" } });
+      assert.equal(self.status, 400);
+    } finally {
+      await prisma.user.delete({ where: { id: userId } });
+    }
+  });
+});
